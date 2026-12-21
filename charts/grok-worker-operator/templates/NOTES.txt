@@ -1,0 +1,13 @@
+Grok Worker Operator has been installed in namespace {{ .Release.Namespace }}.
+
+1. Check the operator pod:
+   kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/name={{ include "grok-worker-operator.name" . }}
+
+2. Create a Secret containing your personal API key:
+   kubectl -n {{ .Release.Namespace }} create secret generic grok-worker-api-key --from-literal=token=<YOUR_API_KEY>
+
+3. Create a GrokWorker custom resource (see charts/grok-worker-operator/examples/):
+   kubectl -n {{ .Release.Namespace }} apply -f basic-worker.yaml
+
+4. Watch worker status and idle-safe rollouts:
+   kubectl -n {{ .Release.Namespace }} get grokworkers

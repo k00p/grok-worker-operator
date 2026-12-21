@@ -1,0 +1,17 @@
+apiVersion: v2
+name: grok-worker-operator
+description: Kubernetes operator for self-hosted Grok Build / Cursor personal workers with idle-safe rolling updates
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - kubernetes
+  - operator
+  - crd
+  - grok-worker
+  - self-hosted
+home: https://github.com/k00p/grok-worker-operator
+sources:
+  - https://github.com/k00p/grok-worker-operator
+maintainers:
+  - name: Grok Worker Contributors

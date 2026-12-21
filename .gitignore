@@ -1,0 +1,27 @@
+# Binaries
+/manager
+/bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test and coverage output
+*.test
+*.out
+coverage.*
+*.coverprofile
+
+# Go workspace files
+go.work
+go.work.sum
+
+# Helm packaging output
+*.tgz
+
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store

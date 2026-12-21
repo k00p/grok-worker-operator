@@ -1,0 +1,289 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: grokworkers.grokworker.io
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.16.4
+spec:
+  group: grokworker.io
+  names:
+    kind: GrokWorker
+    listKind: GrokWorkerList
+    plural: grokworkers
+    singular: grokworker
+    shortNames:
+      - gw
+  scope: Namespaced
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: Worker
+          type: string
+          jsonPath: .spec.workerName
+        - name: Phase
+          type: string
+          jsonPath: .status.phase
+        - name: Connected
+          type: boolean
+          jsonPath: .status.connected
+        - name: Session
+          type: boolean
+          jsonPath: .status.sessionActive
+        - name: Image
+          type: string
+          jsonPath: .status.currentImage
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          description: GrokWorker manages a self-hosted Grok Build / Cursor personal worker on Kubernetes.
+          type: object
+          properties:
+            apiVersion:
+              type: string
+            kind:
+              type: string
+            metadata:
+              type: object
+            spec:
+              description: GrokWorkerSpec defines the desired state of a self-hosted worker.
+              type: object
+              required:
+                - workerName
+                - image
+                - auth
+              properties:
+                workerName:
+                  description: Name under which this self-hosted worker registers.
+                  type: string
+                  minLength: 1
+                workerDir:
+                  description: Working directory mounted inside the worker container.
+                  type: string
+                  default: /work
+                image:
+                  description: Worker container image configuration.
+                  type: object
+                  required:
+                    - repository
+                  properties:
+                    repository:
+                      type: string
+                      minLength: 1
+                    tag:
+                      type: string
+                      default: latest
+                    pullPolicy:
+                      type: string
+                      enum:
+                        - Always
+                        - IfNotPresent
+                        - Never
+                      default: IfNotPresent
+                imagePullSecrets:
+                  description: Image pull secrets for private container registries.
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                auth:
+                  description: Authentication configuration for the worker.
+                  type: object
+                  required:
+                    - apiKeySecretRef
+                  properties:
+                    apiKeySecretRef:
+                      description: Secret holding the personal API key.
+                      type: object
+                      required:
+                        - name
+                      properties:
+                        name:
+                          type: string
+                          minLength: 1
+                        key:
+                          type: string
+                          default: token
+                storage:
+                  description: Persistent workspace storage configuration.
+                  type: object
+                  properties:
+                    enabled:
+                      type: boolean
+                      default: true
+                    size:
+                      type: string
+                      default: 20Gi
+                    storageClassName:
+                      type: string
+                    accessMode:
+                      type: string
+                      enum:
+                        - ReadWriteOnce
+                        - ReadOnlyMany
+                        - ReadWriteMany
+                        - ReadWriteOncePod
+                      default: ReadWriteOnce
+                    retentionPolicy:
+                      description: Whether the PVC is kept (Retain) or garbage-collected (Delete) when the GrokWorker is deleted.
+                      type: string
+                      enum:
+                        - Retain
+                        - Delete
+                      default: Retain
+                rolloutPolicy:
+                  description: Controls whether pod template changes wait for an active session to become idle.
+                  type: string
+                  enum:
+                    - WaitForIdle
+                    - Immediate
+                  default: WaitForIdle
+                metricsPort:
+                  description: Container port serving /healthz, /readyz, and /metrics.
+                  type: integer
+                  format: int32
+                  minimum: 1
+                  maximum: 65535
+                  default: 8080
+                metricsPath:
+                  description: HTTP path for Prometheus metrics on the worker pod.
+                  type: string
+                  default: /metrics
+                idlePollInterval:
+                  description: How often the operator polls worker metrics (Go duration string).
+                  type: string
+                  default: 15s
+                resources:
+                  description: Compute resource requirements for the worker container.
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true
+                env:
+                  description: Additional environment variables for the worker container.
+                  type: array
+                  items:
+                    type: object
+                    x-kubernetes-preserve-unknown-fields: true
+                envFrom:
+                  description: Additional environment variable sources for the worker container.
+                  type: array
+                  items:
+                    type: object
+                    x-kubernetes-preserve-unknown-fields: true
+                extraVolumes:
+                  description: Additional volumes to attach to the worker pod.
+                  type: array
+                  items:
+                    type: object
+                    x-kubernetes-preserve-unknown-fields: true
+                extraVolumeMounts:
+                  description: Additional volume mounts for the worker container.
+                  type: array
+                  items:
+                    type: object
+                    x-kubernetes-preserve-unknown-fields: true
+                nodeSelector:
+                  description: Node selector labels constraining worker pod scheduling.
+                  type: object
+                  additionalProperties:
+                    type: string
+                tolerations:
+                  description: Pod tolerations.
+                  type: array
+                  items:
+                    type: object
+                    x-kubernetes-preserve-unknown-fields: true
+                affinity:
+                  description: Custom scheduling affinity rules.
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true
+                spreadAcrossNodes:
+                  description: Adds preferred pod anti-affinity across managed worker pods on different nodes.
+                  type: boolean
+                  default: false
+                podAnnotations:
+                  description: Custom annotations added to the worker pod template.
+                  type: object
+                  additionalProperties:
+                    type: string
+                podLabels:
+                  description: Custom labels added to the worker pod template.
+                  type: object
+                  additionalProperties:
+                    type: string
+                serviceAccountName:
+                  description: ServiceAccount name for the worker pod.
+                  type: string
+                podSecurityContext:
+                  description: Overrides the default non-root pod security context.
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true
+                securityContext:
+                  description: Overrides the default container security context.
+                  type: object
+                  x-kubernetes-preserve-unknown-fields: true
+            status:
+              description: GrokWorkerStatus defines the observed state of a GrokWorker.
+              type: object
+              properties:
+                phase:
+                  type: string
+                  enum:
+                    - Pending
+                    - Idle
+                    - Busy
+                    - Updating
+                    - Degraded
+                connected:
+                  type: boolean
+                sessionActive:
+                  type: boolean
+                ready:
+                  type: boolean
+                currentImage:
+                  type: string
+                desiredImage:
+                  type: string
+                pendingUpdate:
+                  type: boolean
+                observedGeneration:
+                  type: integer
+                  format: int64
+                lastTransitionTime:
+                  type: string
+                  format: date-time
+                conditions:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                      - type
+                      - status
+                      - reason
+                      - message
+                      - lastTransitionTime
+                    properties:
+                      type:
+                        type: string
+                      status:
+                        type: string
+                        enum:
+                          - "True"
+                          - "False"
+                          - Unknown
+                      observedGeneration:
+                        type: integer
+                        format: int64
+                      lastTransitionTime:
+                        type: string
+                        format: date-time
+                      reason:
+                        type: string
+                      message:
+                        type: string
